@@ -182,6 +182,29 @@ $('pause').onclick = pause
 $('resume').onclick = () => { enableAudio(state.sound); play() }
 $('end').onclick = finish
 $('done').onclick = $('route').onclick = home
+
+const fullscreen = $('fullscreen')
+const root = document.documentElement
+const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement
+const syncFullscreen = () => fullscreen.setAttribute('aria-pressed',Boolean(fullscreenElement()))
+document.addEventListener('fullscreenchange',syncFullscreen)
+document.addEventListener('webkitfullscreenchange',syncFullscreen)
+fullscreen.hidden = navigator.standalone === true
+fullscreen.onclick = async () => {
+  try {
+    if (fullscreenElement()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen
+      await exit.call(document)
+    } else {
+      const enter = root.requestFullscreen || root.webkitRequestFullscreen
+      if (!enter) throw new Error('Fullscreen unavailable')
+      await enter.call(root)
+    }
+  } catch {
+    alert('Celá obrazovka tu nie je dostupná. V ponuke prehliadača môžeš hru pridať na plochu a otvoriť ju odtiaľ.')
+  }
+}
+
 function suspend() {
   held.clear()
   press = null

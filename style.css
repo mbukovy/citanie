@@ -73,6 +73,11 @@ input{accent-color:var(--purple);width:28px;height:28px}
 #play{position:fixed;inset:0;display:grid;grid-template-columns:100%;grid-template-rows:56px 1fr 56px;justify-items:center;padding:max(var(--top),var(--bottom)) var(--side);overflow:hidden;color:#29243b}
 #play header{align-self:center;width:min(100%,1050px)}
 #play .round,#play .points{background:#ffffffad}
+.play-controls{display:flex;align-items:center;gap:2px;flex:none}
+#fullscreen{width:44px;min-height:44px;color:#4e4266}
+#fullscreen svg{width:19px;height:19px}
+#fullscreen[aria-pressed=false] .contract,#fullscreen[aria-pressed=true] .expand{display:none}
+@media(display-mode:standalone){#fullscreen{display:none}}
 #field{width:100%;min-width:0;min-height:0;padding:0;touch-action:none;border-radius:0;outline-offset:-4px}
 #task{font:400 100px/1.46 Reading,Georgia,serif;white-space:pre;pointer-events:none}
 #skip{opacity:.72;font-size:16px;font-weight:800}
