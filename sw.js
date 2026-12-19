@@ -1,5 +1,5 @@
 const prefix = `reading-${self.registration.scope}-`
-const version = `${prefix}6`
+const version = `${prefix}8`
 const files = ['./','index.html','style.css','game.js','lessons.js','manifest.webmanifest',
   'star-192.png','star-512.png','rewards.js','nunito-latin-wght-normal.woff2','nunito-latin-ext-wght-normal.woff2',
   'merriweather-latin-400-normal.woff2','merriweather-latin-ext-400-normal.woff2']

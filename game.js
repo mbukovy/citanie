@@ -1,9 +1,9 @@
-import {next, stage, stages, checkpointSize, checked} from './lessons.js'
+import {next, stage, stages, checkpointSize, checked, cards, startCard, advanceCard} from './lessons.js'
 import {celebrate, enableAudio, finale, showStars, star, stopRewards} from './rewards.js'
 
 const $ = id => document.getElementById(id)
 const key = 'hviezdicky-cesta'
-const state = {pace:0, sound:true, total:0, progress:0, furthest:0, game:null}
+const state = {pace:0, sound:true, total:0, progress:0, furthest:0, game:null, selected:0, games:{}}
 try {
   const saved = JSON.parse(localStorage.getItem(key))
   if (saved) Object.assign(state, saved)
@@ -24,7 +24,13 @@ function save() {
 const colors = ['#ffddc7','#e2d7ff','#ccf2de','#ffdae8','#cdeaff']
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 let screen, settingsReturn, timer, transition, fade, started, ready = false
-let game = state.game
+let card, game
+for (const entry of cards) $('reading').add(new Option(entry.label,entry.id))
+$('reading').onchange = () => {
+  state.selected = Number($('reading').value)
+  save()
+  home()
+}
 
 function show(id) {
   screen = id
@@ -37,6 +43,27 @@ function home() {
   document.body.style.backgroundColor = ''
   show('home')
   showStars('total',state.total)
+  card = cards.find(entry => entry.id === state.selected)
+  $('reading').value = card?.id ?? 0
+  game = card ? state.games[card.id] : state.game
+  if (card) {
+    $('start').firstElementChild.textContent = !game ? 'Začať čítať' : game.item ? 'Pokračovať v čítaní' : 'Čítať znova'
+    $('path').replaceChildren(...card.parts.map(({name,start:offset,size}) => {
+      const li = document.createElement('li'), button = document.createElement('button')
+      const done = game?.completed.slice(offset,offset + size).filter(Boolean).length ?? 0
+      const current = game?.pending[0] ?? 0
+      if ((!game || game.item) && current >= offset && current < offset + size) button.setAttribute('aria-current','step')
+      button.className = 'checkpoint'
+      const sample = card.items[offset].text.split(' ')[0]
+      button.innerHTML = `<span class="checkpoint-icon card-sample" aria-hidden="true">${sample}</span>
+        <span class="checkpoint-label">${name}<small>Čítať odtiaľto</small></span>
+        <span class="checkpoint-stars">${done} / ${size}</span>`
+      button.onclick = () => start(offset)
+      li.append(button)
+      return li
+    }))
+    return
+  }
   $('start').firstElementChild.textContent = game?.item || state.progress ? 'Pokračovať v čítaní' : 'Začať čítať'
   const unlocked = stage(state.furthest), current = stage(state.progress)
   $('path').replaceChildren(...stages.map((name,i) => {
@@ -111,11 +138,15 @@ function play() {
 }
 function start(checkpoint) {
   enableAudio(state.sound)
-  state.game = game ??= {score:0, turn:0, queue:[], seen:{}}
-  if (checkpoint !== undefined) {
-    state.progress = checkpoint * checkpointSize
-    next(game,state.progress,false,true)
-  } else if (!game.item) next(game,state.progress)
+  if (card) {
+    if (checkpoint !== undefined || !game?.item) state.games[card.id] = game = startCard(card,checkpoint,game)
+  } else {
+    state.game = game ??= {score:0, turn:0, queue:[], seen:{}}
+    if (checkpoint !== undefined) {
+      state.progress = checkpoint * checkpointSize
+      next(game,state.progress,false,true)
+    } else if (!game.item) next(game,state.progress)
+  }
   save()
   play()
 }
@@ -126,6 +157,7 @@ function pause() {
   transition?.cancel()
   transition = null
   stopClock()
+  if (!game.item) return finish()
   save()
   show('paused')
   showStars('summary',state.total)
@@ -147,17 +179,20 @@ function answer(event, skipped) {
   if (!skipped) {
     game.score++
     state.total++
-    state.progress++
-    state.furthest = Math.max(state.furthest,state.progress)
+    if (!card) {
+      state.progress++
+      state.furthest = Math.max(state.furthest,state.progress)
+    }
   }
-  next(game,state.progress,skipped)
+  if (card) advanceCard(card,game,skipped)
+  else next(game,state.progress,skipped)
   save()
   if (!skipped) {
     const x = event.detail ? event.clientX : innerWidth/2, y = event.detail ? event.clientY : innerHeight/2
     duration = celebrate(state.total,x,y,state.sound)
   }
-  if (!motion.matches) transition = document.body.animate({backgroundColor:[getComputedStyle(document.body).backgroundColor,colors[(game.turn-1)%colors.length]]},{duration,fill:'forwards'})
-  timer = setTimeout(play,duration)
+  if (game.item && !motion.matches) transition = document.body.animate({backgroundColor:[getComputedStyle(document.body).backgroundColor,colors[(game.turn-1)%colors.length]]},{duration,fill:'forwards'})
+  timer = setTimeout(game.item ? play : finish,duration)
 }
 
 // A press begun during feedback cannot count, even if released on the next task.
@@ -224,14 +259,18 @@ $('sound').onchange = e => {state.sound = e.target.checked; save()}
 $('pace').onchange = e => {state.pace = e.target.selectedIndex; save()}
 function reset(clearStars) {
   if (!confirm(clearStars ? 'Vymazať celý postup aj všetky hviezdičky? Túto zmenu nemožno vrátiť.' :
-    'Začať cestu čítaním odznova? Nazbierané hviezdičky zostanú.')) return
+    'Začať vybrané čítanie odznova? Nazbierané hviezdičky zostanú.')) return
   if (clearStars) {
     state.total = 0
+    state.games = {}
     try { localStorage.removeItem('hviezdicky-1') } catch {}
   }
-  state.progress = 0
-  state.furthest = 0
-  state.game = game = null
+  if (card) delete state.games[card.id]
+  if (!card || clearStars) {
+    state.progress = 0
+    state.furthest = 0
+    state.game = null
+  }
   save()
   home()
 }

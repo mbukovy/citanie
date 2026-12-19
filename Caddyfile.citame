@@ -1,0 +1,4 @@
+citame.172.160.228.128.nip.io {
+	root * /home/michal/html/citame
+	file_server
+}

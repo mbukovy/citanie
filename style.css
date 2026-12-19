@@ -41,6 +41,9 @@ h1 svg{width:1em;height:1.1em;transform:translateY(-.13em)}
 h1 svg:last-child{transform:translateY(-.13em) scaleX(-1)}
 p{margin-top:9px;font-size:clamp(16px,4.4vw,19px);font-weight:700;color:#71658c}
 .secondary{background:#fffefd;box-shadow:0 4px 0 #dacff4}
+#reading{margin-top:12px;width:100%;min-height:48px;padding-inline:16px;background:#dfd3fc;color:#503398;font-weight:850;text-align:center;border-radius:17px}
+#reading:focus-visible{outline:3px solid #46259a;outline-offset:3px}
+#path .card-sample{width:55px;font:400 17px Reading,Georgia,serif;letter-spacing:0}
 #start{margin:clamp(16px,3vh,28px) 0 0}
 #path{--gap:clamp(7px,1.5vh,16px);list-style:none;padding:0;margin:clamp(16px,3vh,28px) 0 0;display:grid;gap:var(--gap)}
 #path li{position:relative}
